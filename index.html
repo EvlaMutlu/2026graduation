@@ -48,17 +48,15 @@ details summary{cursor:pointer;font-weight:600}
 <main>
   <section id="login">
     <h1>Seçmeli Ders Mezuniyet Kontrolü</h1>
-    <p class="sub" id="intro">Öğrenci numaranızı ve danışmanınızın size verdiği şifreyi girin. Bilgileriniz yalnızca kendi tarayıcınızda açılır.</p>
+    <p class="sub">Danışmanınızın size verdiği kişisel erişim kodunu girin. Bilgileriniz yalnızca bu kodla, kendi tarayıcınızda açılır.</p>
     <form class="card" id="f" autocomplete="off">
+      <label for="code">Erişim kodu</label>
       <div class="row">
-        <div style="flex:1;min-width:200px"><label for="no">Öğrenci numarası</label>
-        <input id="no" inputmode="numeric" placeholder="ör. 220402001" maxlength="12" required style="width:100%;letter-spacing:.05em;text-transform:none"></div>
-        <div style="flex:1;min-width:160px" id="pinbox"><label for="code">Şifre</label>
-        <input id="code" placeholder="6 karakter" maxlength="6" spellcheck="false" autocapitalize="characters" style="width:100%"></div>
+        <input id="code" placeholder="XXXX-XXXX" maxlength="9" spellcheck="false" autocapitalize="characters" required>
+        <button id="go" type="submit">Görüntüle</button>
       </div>
-      <div class="row" style="margin-top:12px"><button id="go" type="submit">Görüntüle</button></div>
       <div class="msg" id="msg" role="alert"></div>
-      <div class="hint" id="hint">Şifrenizi kimseyle paylaşmayın. Şifrenizi kaybettiyseniz danışmanınıza başvurun.</div>
+      <div class="hint">Kodunuzu kimseyle paylaşmayın. Kodunuzu kaybettiyseniz danışmanınıza başvurun.</div>
     </form>
   </section>
   <section id="view" hidden></section>
@@ -77,9 +75,9 @@ async function loadData(){
   if(!r.ok) throw new Error("Veri dosyası yüklenemedi.");
   return DATA=await r.json();
 }
-async function unlock(no,code){
+async function unlock(code){
   const d=await loadData();
-  const norm=no.replace(/\D/g,"")+":"+(d.mode==="pin"?code.toUpperCase().replace(/[^A-Z0-9]/g,""):"");
+  const norm=code.toUpperCase().replace(/[^A-Z0-9]/g,"");
   const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(norm),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:b64(d.salt),iterations:d.iter},base,512);
   const id=hex(bits.slice(32)), e=d.entries[id];
@@ -88,15 +86,16 @@ async function unlock(no,code){
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b64(e.iv)},key,b64(e.ct));
   return JSON.parse(new TextDecoder().decode(pt).trim());
 }
-$("#code").addEventListener("input",e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,6);});
-$("#no").addEventListener("input",e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,12);});
-loadData().then(d=>{if(d.mode!=="pin"){$("#pinbox").remove();$("#intro").textContent="Öğrenci numaranızı girin.";$("#hint").textContent="";}else{$("#code").required=true;}}).catch(()=>{});
+$("#code").addEventListener("input",e=>{
+  const c=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,8);
+  e.target.value=c.match(/.{1,4}/g)?.join("-")||"";
+});
 $("#f").addEventListener("submit",async e=>{
   e.preventDefault();
   const btn=$("#go"); btn.disabled=true; btn.textContent="Açılıyor…"; $("#msg").textContent="";
   try{
-    const s=await unlock($("#no").value,$("#pinbox")?$("#code").value:"");
-    if(!s){$("#msg").textContent=$("#pinbox")?"Öğrenci numarası veya şifre hatalı.":"Bu numara listede bulunamadı.";return;}
+    const s=await unlock($("#code").value);
+    if(!s){$("#msg").textContent="Kod bulunamadı. Lütfen kodu kontrol edip tekrar deneyin.";return;}
     render(s);
   }catch(err){$("#msg").textContent="Bir hata oluştu: "+err.message;}
   finally{btn.disabled=false;btn.textContent="Görüntüle";}
@@ -149,7 +148,7 @@ function render(s){
   <li>A+ ile D arası, S, EX ve MUAF "Geçti"; F, FX, U "Kaldı"; W "Çekildi" sayılır.</li>
   <li>Eski kodlu dersler müfredattaki eşdeğerinin grubuna sayılmıştır.</li>
   <li>Yabancı dil (Grup 5) ve alan dışı seçmeliler bu kontrole dahil değildir.</li></ul></details>`;
-  $("#out").onclick=()=>{$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#no").value="";if($("#pinbox"))$("#code").value="";$("#no").focus();};
+  $("#out").onclick=()=>{$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#code").value="";$("#code").focus();};
   $("#login").hidden=true; $("#view").hidden=false; window.scrollTo(0,0);
 }
 </script>
