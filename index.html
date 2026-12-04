@@ -39,6 +39,8 @@ th{color:var(--mute);font-weight:600;font-size:.85rem}
 .t-Geçti{background:var(--okbg);color:var(--ok)}.t-Devam{background:#e4edf7;color:var(--de)}.t-Kaldı,.t-Çekildi{background:var(--badbg);color:var(--bad)}
 .note{color:var(--mute);font-size:.85rem}
 .wrap{overflow-x:auto}
+.lang{position:absolute;top:14px;right:20px;display:flex;gap:4px}.lang button{padding:4px 10px;font-size:.85rem;background:transparent;color:var(--mute);border:1px solid var(--line)}.lang button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{position:relative}
 .up{border:2px dashed #c9c6bf;border-radius:10px;padding:16px;text-align:center}
 .up input{display:none}.up label{display:inline-block;margin:0;cursor:pointer}
 .info{background:#e4edf7;color:#1f4e7a;border-radius:10px;padding:12px 16px;margin-bottom:16px;font-size:.93rem}
@@ -50,33 +52,98 @@ details summary{cursor:pointer;font-weight:600}
 </head>
 <body>
 <main>
+  <div class="lang" role="group" aria-label="Dil / Language"><button type="button" data-l="tr">TR</button><button type="button" data-l="en">EN</button></div>
   <section id="login">
-    <h1>Seçmeli Ders Mezuniyet Kontrolü</h1>
-    <p class="sub">Danışmanınızın size verdiği kişisel erişim kodunu girin. Bilgileriniz yalnızca bu kodla, kendi tarayıcınızda açılır.</p>
+    <h1 data-t="title"></h1>
+    <p class="sub" data-t="intro"></p>
     <form class="card" id="f" autocomplete="off">
-      <label for="code">Erişim kodu</label>
+      <label for="code" data-t="codeLabel"></label>
       <div class="row">
         <input id="code" placeholder="XXXX-XXXX" maxlength="9" spellcheck="false" autocapitalize="characters" required>
-        <button id="go" type="submit">Görüntüle</button>
+        <button id="go" type="submit" data-t="view"></button>
       </div>
       <div class="msg" id="msg" role="alert"></div>
-      <div class="hint">Kodunuzu kimseyle paylaşmayın. Kodunuzu kaybettiyseniz danışmanınıza başvurun.</div>
+      <div class="hint" data-t="hint"></div>
     </form>
   </section>
   <section id="view" hidden></section>
-  <footer>Bu sayfa danışman tarafından hazırlanan bilgilendirme amaçlı bir ön kontroldür. Resmî mezuniyet kararı öğrenci işleri ve OBS kayıtlarına göre verilir.</footer>
+  <footer data-t="footer"></footer>
 </main>
 <script type="module">
 import {readPdf,parseTranscript,evaluate,trUpper} from "./transkript.js";
+const T={
+tr:{title:"Seçmeli Ders Mezuniyet Kontrolü",intro:"Danışmanınızın size verdiği kişisel erişim kodunu girin. Bilgileriniz yalnızca bu kodla, kendi tarayıcınızda açılır.",
+codeLabel:"Erişim kodu",view:"Görüntüle",opening:"Açılıyor…",hint:"Kodunuzu kimseyle paylaşmayın. Kodunuzu kaybettiyseniz danışmanınıza başvurun.",
+footer:"Bu sayfa danışman tarafından hazırlanan bilgilendirme amaçlı bir ön kontroldür. Resmî mezuniyet kararı öğrenci işleri ve OBS kayıtlarına göre verilir.",
+notFound:"Kod bulunamadı. Lütfen kodu kontrol edip tekrar deneyin.",err:"Bir hata oluştu: ",
+okT:"Seçmeli ders gereksinimlerinin tamamını karşılıyorsunuz.",warnT:"Şu an devam eden dersleriniz geçilirse seçmeli eksiğiniz kalmıyor.",
+warnD:n=>`Şu an geçilmiş derslere göre ${n} seçmeli eksik görünüyor; bunların tamamı bu dönem aldığınız derslerle kapanıyor.`,
+badT:n=>`Devam eden derslerin tamamı geçilse bile ${n} seçmeli ders eksiğiniz var.`,badD:n=>`Şu an geçilmiş derslere göre toplam eksik: ${n}. Ayrıntı ve sonraki dönem önerisi aşağıda.`,
+group:"Grup",need:n=>`Gereken: ${n} ders`,passed:"Geçti",ongoing:"Devam ediyor",failedW:"Kaldı / Çekildi",missNow:"Eksik (şu an)",missIf:"Eksik (devam edenler geçerse)",missing:"Eksik",
+extra:n=>`Grup 1'den gerekenden ${n} fazla ders almışsınız; fazla ders başka grubun eksiğini kapatmaz.`,advNote:"Danışman notu:",
+planNext:"Sonraki dönem planı",planSpring:"2026-27 Bahar dönemi planı",planAssume:"Devam eden derslerinizin hepsini geçtiğiniz varsayılmıştır.",
+toTake:"Alınması gereken",status:"Durum",total:"Toplam",options:"Müfredatta seçebileceğiniz dersler",retake:"(tekrar)",opened:"Hangi derslerin açılacağı bölüm tarafından belirlenir.",
+myCourses:"Seçmeli derslerim",code:"Kod",course:"Ders",grade:"Not",sem:"Yarıyıl",noCourses:"Kayıtlı seçmeli ders yok.",
+stdNo:"Öğrenci No",source:"Kaynak",srcAdv:"2026-27 Güz ortası transkriptleri",srcUp:"Yüklenen mezuniyet transkripti",print:"Yazdır",logout:"Çıkış",
+upInfo:d=>`<strong>Yüklediğiniz transkripte göre hesaplandı</strong> (transkript tarihi: ${d}). Bu sonuç yalnızca bu tarayıcıda gösterilir, hiçbir yere kaydedilmez veya gönderilmez. Danışmanınıza iletmek için Yazdır ile PDF olarak kaydedebilirsiniz.`,
+back:"Danışmanın kayıtlarına dön",upTitle:"Dönem sonu: güncel transkriptinizi yükleyin",
+upText:"Notlarınız açıklandıktan sonra OBS'den aldığınız <strong>mezuniyet transkriptini</strong> (PDF) yükleyin; tablolar ona göre güncellenir. Dosya bilgisayarınızdan çıkmaz, yalnızca bu tarayıcıda okunur.",
+choose:"PDF seçin",reading:"Transkript okunuyor…",
+e_tarihsel:"Yüklediğiniz belge tarihsel not dökümü. Lütfen mezuniyet transkriptinizi yükleyiniz.",
+e_taninmadi:"Bu belge mezuniyet transkripti olarak tanınamadı. Lütfen OBS'den aldığınız mezuniyet transkriptini (PDF) yükleyiniz.",
+e_owner:"Bu transkript size ait değil. Yalnızca kendi mezuniyet transkriptinizi yükleyebilirsiniz.",
+e_empty:"Transkriptte ders bulunamadı. Lütfen mezuniyet transkriptinizi yükleyiniz.",e_read:"Dosya okunamadı. Lütfen geçerli bir PDF yükleyin.",
+rules:"Kurallar ve varsayımlar",
+ruleList:["Gereken alan içi seçmeli sayıları: Grup 0 = 7, Grup 1 = 5, Grup 2 = 4 (toplam 16). Ortak Eğitim / Gölge Yöneticilik programına katılmayan öğrenciler için geçerlidir.","Bir gruptan fazladan alınan ders başka grubun eksiğini kapatmaz.","A+ ile D arası, S, EX ve MUAF \"Geçti\"; F, FX, U \"Kaldı\"; W \"Çekildi\" sayılır.","Eski kodlu dersler müfredattaki eşdeğerinin grubuna sayılmıştır.","Yabancı dil (Grup 5) ve alan dışı seçmeliler bu kontrole dahil değildir."],
+st:{"Geçti":"Geçti","Devam ediyor":"Devam ediyor","Kaldı":"Kaldı","Çekildi":"Çekildi","Tamam":"Tamam","Seçenek yeterli":"Seçenek yeterli","Seçenek yetersiz":"Seçenek yetersiz"},
+note:t=>t, warn6:"8. yarıyıl planında 6 seçmeli var; bir döneme sığmayabilir"},
+en:{title:"Elective Course Graduation Check",intro:"Enter the personal access code your advisor gave you. Your information is decrypted only with this code, in your own browser.",
+codeLabel:"Access code",view:"View",opening:"Opening…",hint:"Do not share your code with anyone. If you lost your code, contact your advisor.",
+footer:"This page is an informational preliminary check prepared by your advisor. The official graduation decision is made by the Registrar's Office based on OBS records.",
+notFound:"Code not found. Please check the code and try again.",err:"An error occurred: ",
+okT:"You meet all elective course requirements.",warnT:"If you pass the courses you are currently taking, you will have no missing electives.",
+warnD:n=>`Based on passed courses only, ${n} elective(s) are missing; all of them are covered by courses you are taking this semester.`,
+badT:n=>`Even if you pass all ongoing courses, you are still missing ${n} elective course(s).`,badD:n=>`Total missing based on passed courses only: ${n}. Details and next-semester plan below.`,
+group:"Group",need:n=>`Required: ${n} courses`,passed:"Passed",ongoing:"In progress",failedW:"Failed / Withdrawn",missNow:"Missing (now)",missIf:"Missing (if ongoing courses are passed)",missing:"Missing",
+extra:n=>`You have taken ${n} more Group 1 course(s) than required; extra courses do not count toward other groups.`,advNote:"Advisor note:",
+planNext:"Next semester plan",planSpring:"2026-27 Spring semester plan",planAssume:"Assumes you pass all courses currently in progress.",
+toTake:"Courses to take",status:"Status",total:"Total",options:"Curriculum courses you can choose",retake:"(retake)",opened:"Which courses are offered is decided by the department.",
+myCourses:"My elective courses",code:"Code",course:"Course",grade:"Grade",sem:"Semester",noCourses:"No elective courses recorded.",
+stdNo:"Student No",source:"Source",srcAdv:"2026-27 mid-Fall transcripts",srcUp:"Uploaded graduation transcript",print:"Print",logout:"Log out",
+upInfo:d=>`<strong>Calculated from the transcript you uploaded</strong> (transcript date: ${d}). This result is shown only in this browser; it is not saved or sent anywhere. To share it with your advisor, use Print and save as PDF.`,
+back:"Back to advisor's records",upTitle:"End of semester: upload your current transcript",
+upText:"After your grades are announced, upload the <strong>graduation transcript (Mezuniyet Transkripti)</strong> PDF from OBS; the tables will be updated. The file never leaves your computer; it is read only in this browser.",
+choose:"Choose PDF",reading:"Reading transcript…",
+e_tarihsel:"The document you uploaded is a historical grade record (Tarihsel Not Dökümü). Please upload your graduation transcript (Mezuniyet Transkripti).",
+e_taninmadi:"This document was not recognized as a graduation transcript. Please upload the graduation transcript (PDF) from OBS.",
+e_owner:"This transcript does not belong to you. You can only upload your own graduation transcript.",
+e_empty:"No courses found in the transcript. Please upload your graduation transcript.",e_read:"The file could not be read. Please upload a valid PDF.",
+rules:"Rules and assumptions",
+ruleList:["Required in-field electives: Group 0 = 7, Group 1 = 5, Group 2 = 4 (16 in total). Applies to students not in the Cooperative Education / Shadow Management programs.","Extra courses taken from one group do not cover missing courses in another group.","A+ to D, S, EX and MUAF count as \"Passed\"; F, FX, U as \"Failed\"; W as \"Withdrawn\".","Courses with old codes are counted in the group of their curriculum equivalent.","Foreign language (Group 5) and non-field electives are not included in this check."],
+st:{"Geçti":"Passed","Devam ediyor":"In progress","Kaldı":"Failed","Çekildi":"Withdrawn","Tamam":"Complete","Seçenek yeterli":"Enough options","Seçenek yetersiz":"Not enough options"},
+note:t=>String(t).replace(/^(.+) eşdeğeri \(eski kod\)$/,"Equivalent of $1 (old code)").replace(/^Muaf$/,"Exempt"),
+warn6:"The 8th-semester plan has 6 electives; this may not fit in one semester"}};
+let L=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("tr")?"tr":"en");
+const t=k=>T[L][k];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-let DATA=null, ORIG=null;
+const gname=g=>esc(String(g).replace("Grup",t("group")));
+const st=x=>esc(T[L].st[x]||x);
+let DATA=null, ORIG=null, CUR=null, UP=false, UPMSG=null, MSG=null;
+function applyLang(){
+  document.documentElement.lang=L; document.title=t("title");
+  document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
+  document.querySelectorAll(".lang button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.l===L));
+  $("#msg").textContent=MSG?(MSG[0]==="err"?t("err")+MSG[1]:t(MSG[0])):"";
+  if(CUR) render(CUR,UP,true);
+}
+document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{L=b.dataset.l;localStorage.setItem("lang",L);applyLang();});
 async function loadData(){
   if(DATA) return DATA;
   const r=await fetch("data.json",{cache:"no-store"});
-  if(!r.ok) throw new Error("Veri dosyası yüklenemedi.");
+  if(!r.ok) throw new Error("data.json");
   return DATA=await r.json();
 }
 async function unlock(code){
@@ -96,96 +163,89 @@ $("#code").addEventListener("input",e=>{
 });
 $("#f").addEventListener("submit",async e=>{
   e.preventDefault();
-  const btn=$("#go"); btn.disabled=true; btn.textContent="Açılıyor…"; $("#msg").textContent="";
+  const btn=$("#go"); btn.disabled=true; btn.textContent=t("opening"); MSG=null; $("#msg").textContent="";
   try{
     const s=await unlock($("#code").value);
-    if(!s){$("#msg").textContent="Kod bulunamadı. Lütfen kodu kontrol edip tekrar deneyin.";return;}
-    ORIG=s; render(s);
-  }catch(err){$("#msg").textContent="Bir hata oluştu: "+err.message;}
-  finally{btn.disabled=false;btn.textContent="Görüntüle";}
+    if(!s){MSG=["notFound"];$("#msg").textContent=t("notFound");return;}
+    ORIG=s; UPMSG=null; render(s,false);
+  }catch(err){MSG=["err",err.message];$("#msg").textContent=t("err")+err.message;}
+  finally{btn.disabled=false;btn.textContent=t("view");}
 });
-function tag(durum){const k=durum==="Devam ediyor"?"Devam":durum;return `<span class="tag t-${esc(k)}">${esc(durum)}</span>`;}
-function render(s, uploaded){
+function tag(d){const k=d==="Devam ediyor"?"Devam":d;return `<span class="tag t-${esc(k)}">${st(d)}</span>`;}
+function render(s, uploaded, keepScroll){
+  CUR=s; UP=!!uploaded;
   const now=s.toplam_eksik_simdi, ifp=s.toplam_eksik_gecerse;
-  let cls,title,detail;
-  if(now===0){cls="ok";title="Seçmeli ders gereksinimlerinin tamamını karşılıyorsunuz.";detail="";}
-  else if(ifp===0){cls="warn";title="Şu an devam eden dersleriniz geçilirse seçmeli eksiğiniz kalmıyor.";detail=`Şu an geçilmiş derslere göre ${now} seçmeli eksik görünüyor; bunların tamamı bu dönem aldığınız derslerle kapanıyor.`;}
-  else{cls="bad";title=`Devam eden derslerin tamamı geçilse bile ${ifp} seçmeli ders eksiğiniz var.`;detail=`Şu an geçilmiş derslere göre toplam eksik: ${now}. Ayrıntı ve sonraki dönem önerisi aşağıda.`;}
+  let cls,title,detail="";
+  if(now===0){cls="ok";title=t("okT");}
+  else if(ifp===0){cls="warn";title=t("warnT");detail=t("warnD")(now);}
+  else{cls="bad";title=t("badT")(ifp);detail=t("badD")(now);}
   const groups=s.gruplar.map(g=>{
     const p=Math.min(g.gecti,g.gereken), d=Math.min(g.devam,g.gereken-p);
-    return `<div class="card g"><h3>${esc(g.grup)}</h3><div class="need">Gereken: ${g.gereken} ders</div>
-    <div class="bar" role="img" aria-label="${g.gecti} geçti, ${g.devam} devam ediyor, ${g.gereken} gerekli"><div class="p" style="width:${p/g.gereken*100}%"></div><div class="d" style="width:${d/g.gereken*100}%"></div></div>
-    <dl><dt>Geçti</dt><dd>${g.gecti}</dd><dt>Devam ediyor</dt><dd>${g.devam}</dd><dt>Kaldı / Çekildi</dt><dd>${g.kaldi}</dd>
-    <dt>Eksik (şu an)</dt><dd>${g.eksik_simdi}</dd><dt>Eksik (devam edenler geçerse)</dt><dd>${g.eksik_gecerse}</dd></dl></div>`;}).join("");
+    return `<div class="card g"><h3>${gname(g.grup)}</h3><div class="need">${t("need")(g.gereken)}</div>
+    <div class="bar" role="img" aria-label="${t("passed")} ${g.gecti}, ${t("ongoing")} ${g.devam}, ${g.gereken}"><div class="p" style="width:${p/g.gereken*100}%"></div><div class="d" style="width:${d/g.gereken*100}%"></div></div>
+    <dl><dt>${t("passed")}</dt><dd>${g.gecti}</dd><dt>${t("ongoing")}</dt><dd>${g.devam}</dd><dt>${t("failedW")}</dt><dd>${g.kaldi}</dd>
+    <dt>${t("missNow")}</dt><dd>${g.eksik_simdi}</dd><dt>${t("missIf")}</dt><dd>${g.eksik_gecerse}</dd></dl></div>`;}).join("");
   const order={"Grup 0":0,"Grup 1":1,"Grup 2":2};
   const ders=[...s.dersler].sort((a,b)=>order[a.grup]-order[b.grup]||(a.yy||0)-(b.yy||0)).map(c=>
-    `<tr><td>${esc(c.grup)}</td><td>${esc(c.kod)}</td><td>${esc(c.ad)}${c.aciklama&&!c.aciklama.startsWith("Devam")?`<div class="note">${esc(c.aciklama)}</div>`:""}</td><td>${esc(c.harf)}</td><td>${tag(c.durum)}</td><td>${esc(c.yy)}</td></tr>`).join("");
+    `<tr><td>${gname(c.grup)}</td><td>${esc(c.kod)}</td><td>${esc(c.ad)}${c.aciklama&&!c.aciklama.startsWith("Devam")?`<div class="note">${esc(T[L].note(c.aciklama))}</div>`:""}</td><td>${esc(c.harf)}</td><td>${tag(c.durum)}</td><td>${esc(c.yy)}</td></tr>`).join("");
   let bahar="";
   if(s.bahar && s.bahar.toplam>0){
-    const rows=s.bahar.gruplar.map(g=>`<tr><td>${esc(g.grup)}</td><td>${g.ihtiyac}</td><td>${esc(g.durum)}</td></tr>`).join("");
+    const rows=s.bahar.gruplar.map(g=>`<tr><td>${gname(g.grup)}</td><td>${g.ihtiyac}</td><td>${st(g.durum)}</td></tr>`).join("");
     const need=new Set(s.bahar.gruplar.filter(g=>g.ihtiyac>0).map(g=>g.grup));
     const sec=s.secilebilir.filter(c=>need.has(c.grup));
-    const byG=[...need].map(g=>`<h3 style="font-size:.95rem;margin:14px 0 4px">${esc(g)}</h3><ul style="margin:0;padding-left:20px">`+
-      sec.filter(c=>c.grup===g).map(c=>`<li>${esc(c.kod)} ${esc(c.ad)}${c.tekrar?' <span class="note">(tekrar)</span>':""}</li>`).join("")+"</ul>").join("");
-    bahar=`<div class="card"><h2>${uploaded?"Sonraki dönem planı":"2026-27 Bahar dönemi planı"}</h2>
-    <p class="note" style="margin-top:-6px">Devam eden derslerinizin hepsini geçtiğiniz varsayılmıştır.</p>
-    <div class="wrap"><table><thead><tr><th>Grup</th><th>Alınması gereken</th><th>Durum</th></tr></thead><tbody>${rows}</tbody>
-    <tfoot><tr><th>Toplam</th><th>${s.bahar.toplam}</th><th></th></tr></tfoot></table></div>
-    ${s.bahar.uyari?`<div class="banner warn" style="margin:12px 0 0">${esc(s.bahar.uyari)}</div>`:""}
-    <details style="margin-top:14px"><summary>Müfredatta seçebileceğiniz dersler</summary>${byG}
-    <p class="note">Hangi derslerin açılacağı bölüm tarafından belirlenir.</p></details></div>`;
+    const byG=[...need].map(g=>`<h3 style="font-size:.95rem;margin:14px 0 4px">${gname(g)}</h3><ul style="margin:0;padding-left:20px">`+
+      sec.filter(c=>c.grup===g).map(c=>`<li>${esc(c.kod)} ${esc(c.ad)}${c.tekrar?` <span class="note">${t("retake")}</span>`:""}</li>`).join("")+"</ul>").join("");
+    bahar=`<div class="card"><h2>${uploaded?t("planNext"):t("planSpring")}</h2>
+    <p class="note" style="margin-top:-6px">${t("planAssume")}</p>
+    <div class="wrap"><table><thead><tr><th>${t("group")}</th><th>${t("toTake")}</th><th>${t("status")}</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><th>${t("total")}</th><th>${s.bahar.toplam}</th><th></th></tr></tfoot></table></div>
+    ${s.bahar.uyari?`<div class="banner warn" style="margin:12px 0 0">${esc(t("warn6"))}</div>`:""}
+    <details style="margin-top:14px"><summary>${t("options")}</summary>${byG}
+    <p class="note">${t("opened")}</p></details></div>`;
   }
   $("#view").innerHTML=`
-  <div class="top"><div><h1>${esc(s.ad)}</h1><p class="sub">Öğrenci No: ${esc(s.no)} · Kaynak: ${esc(s.kaynak)}</p></div>
-  <div class="row"><button class="ghost" onclick="print()">Yazdır</button><button class="ghost" id="out">Çıkış</button></div></div>
-  ${uploaded?`<div class="info"><strong>Yüklediğiniz transkripte göre hesaplandı</strong> (transkript tarihi: ${esc(s.kaynak_tarih)}). Bu sonuç yalnızca bu tarayıcıda gösterilir, hiçbir yere kaydedilmez veya gönderilmez. Danışmanınıza iletmek için Yazdır ile PDF olarak kaydedebilirsiniz. <button class="ghost" id="back" style="margin-top:8px;padding:6px 12px">Danışmanın kayıtlarına dön</button></div>`:""}
+  <div class="top"><div><h1>${esc(s.ad)}</h1><p class="sub">${t("stdNo")}: ${esc(s.no)} · ${t("source")}: ${uploaded?t("srcUp"):t("srcAdv")}</p></div>
+  <div class="row" style="margin-top:28px"><button class="ghost" onclick="print()">${t("print")}</button><button class="ghost" id="out">${t("logout")}</button></div></div>
+  ${uploaded?`<div class="info">${t("upInfo")(esc(s.kaynak_tarih))} <button class="ghost" id="back" style="margin-top:8px;padding:6px 12px">${t("back")}</button></div>`:""}
   <div class="banner ${cls}">${esc(title)}${detail?`<small>${esc(detail)}</small>`:""}</div>
   <div class="groups">${groups}</div>
-  <div class="legend"><span style="background:var(--ok)"></span>Geçti<span style="background:var(--de)"></span>Devam ediyor<span style="background:#ecebe7"></span>Eksik</div>
-  ${s.g1_fazla?`<p class="note">Grup 1'den gerekenden ${s.g1_fazla} fazla ders almışsınız; fazla ders başka grubun eksiğini kapatmaz.</p>`:""}
-  ${s.not_?`<div class="card"><strong>Danışman notu:</strong> ${esc(s.not_)}</div>`:""}
+  <div class="legend"><span style="background:var(--ok)"></span>${t("passed")}<span style="background:var(--de)"></span>${t("ongoing")}<span style="background:#ecebe7"></span>${t("missing")}</div>
+  ${s.g1_fazla?`<p class="note">${t("extra")(s.g1_fazla)}</p>`:""}
+  ${s.not_?`<div class="card"><strong>${t("advNote")}</strong> ${esc(s.not_)}</div>`:""}
   <div style="height:8px"></div>${bahar}
-  <div class="card"><h2>Seçmeli derslerim</h2><div class="wrap"><table>
-  <thead><tr><th>Grup</th><th>Kod</th><th>Ders</th><th>Not</th><th>Durum</th><th>Yarıyıl</th></tr></thead><tbody>${ders||'<tr><td colspan="6">Kayıtlı seçmeli ders yok.</td></tr>'}</tbody></table></div></div>
-  <div class="card"><h2>Dönem sonu: güncel transkriptinizi yükleyin</h2>
-  <p class="note" style="margin-top:-6px">Notlarınız açıklandıktan sonra OBS'den aldığınız <strong>mezuniyet transkriptini</strong> (PDF) yükleyin; tablolar ona göre güncellenir. Dosya bilgisayarınızdan çıkmaz, yalnızca bu tarayıcıda okunur.</p>
-  <div class="up"><input type="file" id="pdf" accept="application/pdf,.pdf"><label for="pdf" class="ghostbtn"><span class="tag" style="font-size:.95rem;padding:8px 16px;background:var(--acc);color:#fff">PDF seçin</span></label>
-  <div class="msg" id="upmsg" role="alert"></div></div></div>
-  <details class="card"><summary>Kurallar ve varsayımlar</summary><ul class="note">
-  <li>Gereken alan içi seçmeli sayıları: Grup 0 = 7, Grup 1 = 5, Grup 2 = 4 (toplam 16). Ortak Eğitim / Gölge Yöneticilik programına katılmayan öğrenciler için geçerlidir.</li>
-  <li>Bir gruptan fazladan alınan ders başka grubun eksiğini kapatmaz.</li>
-  <li>A+ ile D arası, S, EX ve MUAF "Geçti"; F, FX, U "Kaldı"; W "Çekildi" sayılır.</li>
-  <li>Eski kodlu dersler müfredattaki eşdeğerinin grubuna sayılmıştır.</li>
-  <li>Yabancı dil (Grup 5) ve alan dışı seçmeliler bu kontrole dahil değildir.</li></ul></details>`;
+  <div class="card"><h2>${t("myCourses")}</h2><div class="wrap"><table>
+  <thead><tr><th>${t("group")}</th><th>${t("code")}</th><th>${t("course")}</th><th>${t("grade")}</th><th>${t("status")}</th><th>${t("sem")}</th></tr></thead><tbody>${ders||`<tr><td colspan="6">${t("noCourses")}</td></tr>`}</tbody></table></div></div>
+  <div class="card"><h2>${t("upTitle")}</h2>
+  <p class="note" style="margin-top:-6px">${t("upText")}</p>
+  <div class="up"><input type="file" id="pdf" accept="application/pdf,.pdf"><label for="pdf"><span class="tag" style="font-size:.95rem;padding:8px 16px;background:var(--acc);color:#fff">${t("choose")}</span></label>
+  <div class="msg" id="upmsg" role="alert">${UPMSG?esc(t(UPMSG)):""}</div></div></div>
+  <details class="card"><summary>${t("rules")}</summary><ul class="note">${t("ruleList").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
   $("#pdf").onchange=e=>{const f=e.target.files[0]; if(f) handleUpload(f);};
-  if($("#back")) $("#back").onclick=()=>render(ORIG);
-  $("#out").onclick=()=>{ORIG=null;$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#code").value="";$("#code").focus();};
-  $("#login").hidden=true; $("#view").hidden=false; window.scrollTo(0,0);
+  if($("#back")) $("#back").onclick=()=>{UPMSG=null;render(ORIG,false);};
+  $("#out").onclick=()=>{ORIG=null;CUR=null;UPMSG=null;$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#code").value="";$("#code").focus();};
+  $("#login").hidden=true; $("#view").hidden=false; if(!keepScroll) window.scrollTo(0,0);
 }
 let PDFJS=null, MUF=null;
 async function handleUpload(file){
-  const m=$("#upmsg"); m.style.color="var(--mute)"; m.textContent="Transkript okunuyor…";
+  const m=$("#upmsg"); m.style.color="var(--mute)"; m.textContent=t("reading");
+  const fail=k=>{UPMSG=k; const el=$("#upmsg"); el.style.color="var(--bad)"; el.textContent=t(k);};
   try{
     if(!PDFJS){PDFJS=await import("./vendor/pdf.min.mjs"); PDFJS.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";}
     if(!MUF){const r=await fetch("mufredat.json",{cache:"no-store"}); MUF=await r.json();}
     const doc=await readPdf(PDFJS,new Uint8Array(await file.arrayBuffer()));
     const r=parseTranscript(doc);
-    m.style.color="var(--bad)";
-    if(!r.ok){
-      m.textContent=r.reason==="tarihsel"
-        ?"Yüklediğiniz belge tarihsel not dökümü. Lütfen mezuniyet transkriptinizi yükleyiniz."
-        :"Bu belge mezuniyet transkripti olarak tanınamadı. Lütfen OBS'den aldığınız mezuniyet transkriptini (PDF) yükleyiniz.";
-      return;
-    }
+    if(!r.ok) return fail(r.reason==="tarihsel"?"e_tarihsel":"e_taninmadi");
     const s=ORIG;
     const adOk=trUpper(r.info.ad+" "+r.info.soyad)===trUpper(s.ad), noOk=r.info.no===s.no;
-    if(!adOk||!noOk){m.textContent="Bu transkript size ait değil. Yalnızca kendi mezuniyet transkriptinizi yükleyebilirsiniz.";return;}
-    if(!r.courses.length){m.textContent="Transkriptte ders bulunamadı. Lütfen mezuniyet transkriptinizi yükleyiniz.";return;}
+    if(!adOk||!noOk) return fail("e_owner");
+    if(!r.courses.length) return fail("e_empty");
     const v=evaluate(r.courses,MUF);
-    render({...s,...v,not_:null,kaynak:"Yüklenen mezuniyet transkripti",kaynak_tarih:r.info.tarih||"-"},true);
-  }catch(err){m.style.color="var(--bad)";m.textContent="Dosya okunamadı. Lütfen geçerli bir PDF yükleyin. ("+err.message+")";}
+    UPMSG=null;
+    render({...s,...v,not_:null,kaynak_tarih:r.info.tarih||"-"},true);
+  }catch(err){fail("e_read");}
   finally{const i=$("#pdf"); if(i) i.value="";}
 }
+applyLang();
 </script>
 </body>
 </html>

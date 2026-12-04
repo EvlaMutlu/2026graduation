@@ -36,7 +36,8 @@ export function parseTranscript({title, pages}){
   const hasOgrNo = all.some(i => /^Öğrenci No:?$/.test(i.s)) || /Öğrenci No/.test(text);
   const isMezuniyet = (/Mezuniyet Transkripti/i.test(title) || /BAŞARI DURUM BELGESİ/.test(text)) && hasYariyil && hasOgrNo;
   if (!isMezuniyet){
-    const tarihsel = /tarihsel|not döküm|not dokum/i.test(title + " " + text) || (hasOgrNo && !hasYariyil);
+    const tt = trUpper(title + " " + text);
+    const tarihsel = /TARİHSEL|TARIHSEL|NOT DÖKÜMÜ/.test(tt) || all.some(i => /^\d{4}\s*-\s*\d{4}\s+Yılı\s+(Güz|Bahar|Yaz)\s+Dönemi$/i.test(i.s)) || (hasOgrNo && !hasYariyil);
     return {ok:false, reason: tarihsel ? "tarihsel" : "taninmadi"};
   }
   const field = label => { const i = all.findIndex(it => it.s === label); if (i < 0) return ""; const n = all.slice(i+1).find(it => Math.abs(it.y-all[i].y) <= 2 && it.x > all[i].x); return n ? n.s : ""; };
