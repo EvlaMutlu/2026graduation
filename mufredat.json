@@ -1,0 +1,192 @@
+{
+ "gereken": {
+  "Grup 0": 7,
+  "Grup 1": 5,
+  "Grup 2": 4
+ },
+ "dersler": [
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3109",
+   "ad": "Gıda Etiği"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3111",
+   "ad": "Gıda ve Sürdürülebilirlik"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3113",
+   "ad": "Gastronomide Yeni Trendler"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3115",
+   "ad": "Turizm ve Konaklama Sektörü"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3108",
+   "ad": "Uluslararası Mutfaklarda Peynir Çeşitleri"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3110",
+   "ad": "Gıdaların Duyusal Değerlendirmesi"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3112",
+   "ad": "Gastronomi Turizmi"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3114",
+   "ad": "Pazar Araştırmaları"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 3019",
+   "ad": "Gastronomide Hizmet Pazarlaması"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 4114",
+   "ad": "İçecek Kültürü"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 4124",
+   "ad": "Yemek Fotoğrafçılığı"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 4126",
+   "ad": "Moleküler Gastronomi"
+  },
+  {
+   "grup": "Grup 0",
+   "kod": "GMS 4127",
+   "ad": "Tesis Tasarımı ve Yönetimi"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 3117",
+   "ad": "Uzak Doğu Mutfağı"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4031",
+   "ad": "Deniz Ürünleri Uygulamaları"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4032",
+   "ad": "Dünya Mutfakları"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4033",
+   "ad": "Profesyonel Mutfak Uygulamaları"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4034",
+   "ad": "Bitki Temelli Mutfak Uygulamaları"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4035",
+   "ad": "Sürdürülebilir Mutfak Bahçeciliği"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4036",
+   "ad": "İleri Pastacılık Uygulamaları"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4037",
+   "ad": "Yemek Videografisi"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4038",
+   "ad": "Temel Çikolatacılık Teknikleri"
+  },
+  {
+   "grup": "Grup 1",
+   "kod": "GMS 4039",
+   "ad": "Gastronomi için Bilişim Teknolojileri"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4010",
+   "ad": "Restoran Girişimciliği"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4111",
+   "ad": "Gıda ve Medya"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4112",
+   "ad": "Gastronomide Kalite ve Mevzuat"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4115",
+   "ad": "Gıda Sektöründe Yeni Ürün Geliştirme"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4116",
+   "ad": "Gıda Politikaları"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4118",
+   "ad": "Banket ve Ziyafet Yönetimi"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4120",
+   "ad": "Yiyecek ve İçecek Servisi"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4122",
+   "ad": "Gastronomi Seminerleri"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4128",
+   "ad": "Profesyonel Tabak Dizaynı"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4029",
+   "ad": "Özel Diyet İhtiyaçları İçin Gıda Tasarımı"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4030",
+   "ad": "Önoloji Uygulamaları"
+  },
+  {
+   "grup": "Grup 2",
+   "kod": "GMS 4031*",
+   "ad": "Gastronomide Tıbbi Aromatik Bitkiler ve Doğal Yenilebilir Otlar"
+  }
+ ],
+ "esdeger": {
+  "GAST 396": "GMS 3109",
+  "GMS 3008": "GMS 3108",
+  "GMS 3011": "GMS 3111",
+  "GMS 4024": "GMS 4124",
+  "GMS 3017": "GMS 3117",
+  "GAST 432": "GMS 4111"
+ }
+}
