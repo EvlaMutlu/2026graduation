@@ -29,17 +29,23 @@ function rowsOf(items){
   return rows.sort((a,b)=>b.y-a.y);
 }
 
-export function parseTranscript({title, pages}){
+const RX_YY = /^(\d)\.\s*Yarıyıl$/;
+const RX_DONEM = /^(\d{4})\s*-\s*(\d{4})\s+Yılı\s+(Güz|Bahar|Yaz)\s+Dönemi$/i;
+
+function classify({title, pages}){
   const all = pages.flat();
   const text = all.map(i=>i.s).join(" ");
-  const hasYariyil = all.some(i => /^\d\.\s*Yarıyıl$/.test(i.s));
   const hasOgrNo = all.some(i => /^Öğrenci No:?$/.test(i.s)) || /Öğrenci No/.test(text);
-  const isMezuniyet = (/Mezuniyet Transkripti/i.test(title) || /BAŞARI DURUM BELGESİ/.test(text)) && hasYariyil && hasOgrNo;
-  if (!isMezuniyet){
-    const tt = trUpper(title + " " + text);
-    const tarihsel = /TARİHSEL|TARIHSEL|NOT DÖKÜMÜ/.test(tt) || all.some(i => /^\d{4}\s*-\s*\d{4}\s+Yılı\s+(Güz|Bahar|Yaz)\s+Dönemi$/i.test(i.s)) || (hasOgrNo && !hasYariyil);
-    return {ok:false, reason: tarihsel ? "tarihsel" : "taninmadi"};
-  }
+  const hasYariyil = all.some(i => RX_YY.test(i.s));
+  const hasDonem = all.some(i => RX_DONEM.test(i.s));
+  const tt = trUpper(title + " " + text);
+  if ((/Mezuniyet Transkripti/i.test(title) || /BAŞARI DURUM BELGESİ/.test(tt)) && hasYariyil && hasOgrNo) return "mezuniyet";
+  if (/TARİHSEL|TARIHSEL|NOT DÖKÜMÜ/.test(tt) || hasDonem || (hasOgrNo && !hasYariyil)) return hasOgrNo ? "tarihsel" : "tarihsel?";
+  return null;
+}
+
+function parseBody({pages}){
+  const all = pages.flat();
   const field = label => { const i = all.findIndex(it => it.s === label); if (i < 0) return ""; const n = all.slice(i+1).find(it => Math.abs(it.y-all[i].y) <= 2 && it.x > all[i].x); return n ? n.s : ""; };
   const info = {no: field("Öğrenci No:"), ad: field("Adı:"), soyad: field("Soyadı:"), tarih: field("Tarih:")};
   const courses = [];
@@ -47,11 +53,12 @@ export function parseTranscript({title, pages}){
     const mid = 297;
     for (const side of [0,1]){
       const col = items.filter(i => side ? i.x >= mid : i.x < mid);
-      let yy = null;
-      // yarıyıl başlıklarını y sırasıyla takip et
+      let yy = null, donem = null;
       for (const r of rowsOf(col)){
-        const head = r.items.find(i => /^\d\.\s*Yarıyıl$/.test(i.s));
-        if (head){ yy = parseInt(head.s); continue; }
+        const hy = r.items.map(i => RX_YY.exec(i.s)).find(Boolean);
+        if (hy){ yy = parseInt(hy[1]); donem = hy[0]; continue; }
+        const hd = r.items.map(i => RX_DONEM.exec(i.s)).find(Boolean);
+        if (hd){ yy = 0; donem = `${hd[1]}-${hd[2]} ${hd[3]}`; continue; }
         const t = r.items.map(i=>i.s);
         const m = /^([A-ZÇĞİÖŞÜ]{2,5})\s?(\d{3,4}[a-z*]?)\/?$/.exec(t[0] || "");
         if (!m || yy == null) continue;
@@ -63,11 +70,43 @@ export function parseTranscript({title, pages}){
         const harf = rest.find(v => GRADE.test(v)) || (rest.includes("MUAF") ? "MUAF" : "");
         const acik = rest.filter(v => v !== harf).join(" ");
         if (rest.includes("A.D.") && !harf) continue;
-        courses.push({kod, ad, harf, acik, yy});
+        courses.push({kod, ad, akts: parseFloat(t[akIdx]), harf, acik, yy, donem});
       }
     }
   });
-  return {ok:true, info, courses};
+  return {info, courses};
+}
+
+// Mezuniyet transkripti bekleniyor
+export function parseTranscript(doc){
+  const k = classify(doc);
+  if (k !== "mezuniyet") return {ok:false, reason: k && k.startsWith("tarihsel") ? "tarihsel" : "taninmadi"};
+  return {ok:true, ...parseBody(doc)};
+}
+
+// Tarihsel not dökümü bekleniyor
+export function parseHistorical(doc){
+  const k = classify(doc);
+  if (k === "mezuniyet") return {ok:false, reason:"mezuniyet"};
+  if (k !== "tarihsel") return {ok:false, reason:"taninmadi"};
+  return {ok:true, ...parseBody(doc)};
+}
+
+// Tarihsel dökümde geçilmiş olup karşılaştırılan listede geçilmiş görünmeyen dersler.
+// ref: [{kod, ad, harf, acik}] ; onlyCodes: Set ise yalnızca bu kodlar karşılaştırılır
+export function findUnrecorded(hist, ref, mufredat, onlyCodes){
+  const norm = k => { k = String(k).replace(/[\/*]$/,""); return mufredat.esdeger[k] || k; };
+  const passedKod = new Set(), passedAd = new Set();
+  for (const c of ref) if (durumOf(c.harf, c.acik) === "Geçti"){ passedKod.add(norm(c.kod)); passedAd.add(trUpper(c.ad)); }
+  const out = [], seen = new Set();
+  for (const c of hist){
+    if (durumOf(c.harf, c.acik) !== "Geçti") continue;
+    const k = norm(c.kod);
+    if (onlyCodes && !onlyCodes.has(k)) continue;
+    if (passedKod.has(k) || passedAd.has(trUpper(c.ad)) || seen.has(k)) continue;
+    seen.add(k); out.push(c);
+  }
+  return out;
 }
 
 export function durumOf(harf, acik){

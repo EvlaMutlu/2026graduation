@@ -70,7 +70,7 @@ details summary{cursor:pointer;font-weight:600}
   <footer data-t="footer"></footer>
 </main>
 <script type="module">
-import {readPdf,parseTranscript,evaluate,trUpper} from "./transkript.js";
+import {readPdf,parseTranscript,parseHistorical,findUnrecorded,evaluate,trUpper} from "./transkript.js";
 const T={
 tr:{title:"Seçmeli Ders Mezuniyet Kontrolü",intro:"Danışmanınızın size verdiği kişisel erişim kodunu girin. Bilgileriniz yalnızca bu kodla, kendi tarayıcınızda açılır.",
 codeLabel:"Erişim kodu",view:"Görüntüle",opening:"Açılıyor…",hint:"Kodunuzu kimseyle paylaşmayın. Kodunuzu kaybettiyseniz danışmanınıza başvurun.",
@@ -96,6 +96,16 @@ e_empty:"Transkriptte ders bulunamadı. Lütfen mezuniyet transkriptinizi yükle
 rules:"Kurallar ve varsayımlar",
 ruleList:["Gereken alan içi seçmeli sayıları: Grup 0 = 7, Grup 1 = 5, Grup 2 = 4 (toplam 16). Ortak Eğitim / Gölge Yöneticilik programına katılmayan öğrenciler için geçerlidir.","Bir gruptan fazladan alınan ders başka grubun eksiğini kapatmaz.","A+ ile D arası, S, EX ve MUAF \"Geçti\"; F, FX, U \"Kaldı\"; W \"Çekildi\" sayılır.","Eski kodlu dersler müfredattaki eşdeğerinin grubuna sayılmıştır.","Yabancı dil (Grup 5) ve alan dışı seçmeliler bu kontrole dahil değildir."],
 st:{"Geçti":"Geçti","Devam ediyor":"Devam ediyor","Kaldı":"Kaldı","Çekildi":"Çekildi","Tamam":"Tamam","Seçenek yeterli":"Seçenek yeterli","Seçenek yetersiz":"Seçenek yetersiz"},
+h_title:"Derslerinizde işlenmemiş, eksik dersler mi var?",
+h_text:"Kontrol için OBS'den aldığınız <strong>tarihsel not dökümünüzü</strong> (PDF) yükleyin. Dökümde geçtiğiniz halde mezuniyet transkriptinize işlenmemiş dersler listelenir. Dosya bilgisayarınızdan çıkmaz.",
+h_basisMez:"Karşılaştırma: yukarıda yüklediğiniz mezuniyet transkripti (tüm dersler).",
+h_basisAdv:"Karşılaştırma: danışmanın kayıtları (yalnızca alan içi seçmeli dersler). Tüm dersleri karşılaştırmak için önce yukarıdan mezuniyet transkriptinizi yükleyin.",
+h_none:"Tarihsel not dökümünüzde geçtiğiniz ve mezuniyet transkriptinize işlenmemiş ders bulunamadı.",
+h_found:n=>`Tarihsel not dökümünüzde geçtiğiniz ${n} ders mezuniyet transkriptinizde geçilmiş olarak görünmüyor.`,
+h_advise:"Lütfen danışmanınızla görüşün.",term:"Dönem",
+e_isMez:"Bu belge mezuniyet transkripti. Bu bölüm için tarihsel not dökümünüzü yükleyin (mezuniyet transkripti yukarıdaki bölüme yüklenir).",
+e_hTaninmadi:"Bu belge tarihsel not dökümü olarak tanınamadı. Lütfen OBS'den aldığınız tarihsel not dökümünü (PDF) yükleyiniz.",
+e_hOwner:"Bu not dökümü size ait değil. Yalnızca kendi tarihsel not dökümünüzü yükleyebilirsiniz.",
 note:t=>t, warn6:"8. yarıyıl planında 6 seçmeli var; bir döneme sığmayabilir"},
 en:{title:"Elective Course Graduation Check",intro:"Enter the personal access code your advisor gave you. Your information is decrypted only with this code, in your own browser.",
 codeLabel:"Access code",view:"View",opening:"Opening…",hint:"Do not share your code with anyone. If you lost your code, contact your advisor.",
@@ -121,6 +131,16 @@ e_empty:"No courses found in the transcript. Please upload your graduation trans
 rules:"Rules and assumptions",
 ruleList:["Required in-field electives: Group 0 = 7, Group 1 = 5, Group 2 = 4 (16 in total). Applies to students not in the Cooperative Education / Shadow Management programs.","Extra courses taken from one group do not cover missing courses in another group.","A+ to D, S, EX and MUAF count as \"Passed\"; F, FX, U as \"Failed\"; W as \"Withdrawn\".","Courses with old codes are counted in the group of their curriculum equivalent.","Foreign language (Group 5) and non-field electives are not included in this check."],
 st:{"Geçti":"Passed","Devam ediyor":"In progress","Kaldı":"Failed","Çekildi":"Withdrawn","Tamam":"Complete","Seçenek yeterli":"Enough options","Seçenek yetersiz":"Not enough options"},
+h_title:"Are any of your courses missing or not recorded?",
+h_text:"To check, upload your <strong>historical grade record (Tarihsel Not Dökümü)</strong> PDF from OBS. Courses you passed there but that are not recorded on your graduation transcript will be listed. The file never leaves your computer.",
+h_basisMez:"Compared with: the graduation transcript you uploaded above (all courses).",
+h_basisAdv:"Compared with: your advisor's records (in-field elective courses only). To compare all courses, first upload your graduation transcript above.",
+h_none:"No course was found that you passed in your historical grade record but is missing from your graduation transcript.",
+h_found:n=>`${n} course(s) you passed in your historical grade record do not appear as passed on your graduation transcript.`,
+h_advise:"Please talk to your advisor.",term:"Term",
+e_isMez:"This is a graduation transcript. For this section, upload your historical grade record (Tarihsel Not Dökümü); the graduation transcript goes in the section above.",
+e_hTaninmadi:"This document was not recognized as a historical grade record. Please upload the Tarihsel Not Dökümü (PDF) from OBS.",
+e_hOwner:"This grade record does not belong to you. You can only upload your own historical grade record.",
 note:t=>String(t).replace(/^(.+) eşdeğeri \(eski kod\)$/,"Equivalent of $1 (old code)").replace(/^Muaf$/,"Exempt"),
 warn6:"The 8th-semester plan has 6 electives; this may not fit in one semester"}};
 let L=localStorage.getItem("lang")||((navigator.language||"").toLowerCase().startsWith("tr")?"tr":"en");
@@ -131,7 +151,7 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 const gname=g=>esc(String(g).replace("Grup",t("group")));
 const st=x=>esc(T[L].st[x]||x);
-let DATA=null, ORIG=null, CUR=null, UP=false, UPMSG=null, MSG=null;
+let DATA=null, ORIG=null, CUR=null, UP=false, UPMSG=null, MSG=null, MEZ=null, HMSG=null, HRES=null;
 function applyLang(){
   document.documentElement.lang=L; document.title=t("title");
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=t(e.dataset.t));
@@ -219,19 +239,51 @@ function render(s, uploaded, keepScroll){
   <p class="note" style="margin-top:-6px">${t("upText")}</p>
   <div class="up"><input type="file" id="pdf" accept="application/pdf,.pdf"><label for="pdf"><span class="tag" style="font-size:.95rem;padding:8px 16px;background:var(--acc);color:#fff">${t("choose")}</span></label>
   <div class="msg" id="upmsg" role="alert">${UPMSG?esc(t(UPMSG)):""}</div></div></div>
+  <div class="card"><h2>${t("h_title")}</h2>
+  <p class="note" style="margin-top:-6px">${t("h_text")}</p>
+  <div class="up"><input type="file" id="hpdf" accept="application/pdf,.pdf"><label for="hpdf"><span class="tag" style="font-size:.95rem;padding:8px 16px;background:var(--acc);color:#fff">${t("choose")}</span></label>
+  <div class="msg" id="hmsg" role="alert">${HMSG?esc(t(HMSG)):""}</div></div>${hres()}</div>
   <details class="card"><summary>${t("rules")}</summary><ul class="note">${t("ruleList").map(x=>`<li>${esc(x)}</li>`).join("")}</ul></details>`;
   $("#pdf").onchange=e=>{const f=e.target.files[0]; if(f) handleUpload(f);};
-  if($("#back")) $("#back").onclick=()=>{UPMSG=null;render(ORIG,false);};
-  $("#out").onclick=()=>{ORIG=null;CUR=null;UPMSG=null;$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#code").value="";$("#code").focus();};
+  $("#hpdf").onchange=e=>{const f=e.target.files[0]; if(f) handleHist(f);};
+  if($("#back")) $("#back").onclick=()=>{UPMSG=null;MEZ=null;HRES=null;render(ORIG,false);};
+  $("#out").onclick=()=>{ORIG=null;CUR=null;UPMSG=null;MEZ=null;HMSG=null;HRES=null;$("#view").hidden=true;$("#view").innerHTML="";$("#login").hidden=false;$("#code").value="";$("#code").focus();};
   $("#login").hidden=true; $("#view").hidden=false; if(!keepScroll) window.scrollTo(0,0);
 }
 let PDFJS=null, MUF=null;
+async function loadLibs(){
+  if(!PDFJS){PDFJS=await import("./vendor/pdf.min.mjs"); PDFJS.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";}
+  if(!MUF){const r=await fetch("mufredat.json",{cache:"no-store"}); MUF=await r.json();}
+}
+function hres(){
+  if(!HRES) return "";
+  const basis=`<p class="note">${t(HRES.basis==="mez"?"h_basisMez":"h_basisAdv")}</p>`;
+  if(!HRES.list.length) return `<div class="banner ok" style="margin:14px 0 0">${t("h_none")}</div>${basis}`;
+  const rows=HRES.list.map(c=>`<tr><td>${esc(c.kod)}</td><td>${esc(c.ad)}</td><td>${esc(c.harf)}</td><td>${esc(L==="en"?String(c.donem||"").replace("Güz","Fall").replace("Bahar","Spring").replace("Yaz","Summer"):(c.donem||""))}</td></tr>`).join("");
+  return `<div class="banner warn" style="margin:14px 0 0">${esc(t("h_found")(HRES.list.length))}<small><strong>${t("h_advise")}</strong></small></div>
+  <div class="wrap"><table><thead><tr><th>${t("code")}</th><th>${t("course")}</th><th>${t("grade")}</th><th>${t("term")}</th></tr></thead><tbody>${rows}</tbody></table></div>${basis}`;
+}
+async function handleHist(file){
+  const m=$("#hmsg"); m.style.color="var(--mute)"; m.textContent=t("reading");
+  const fail=k=>{HMSG=k; HRES=null; render(CUR,UP,true);};
+  try{
+    await loadLibs();
+    const r=parseHistorical(await readPdf(PDFJS,new Uint8Array(await file.arrayBuffer())));
+    if(!r.ok) return fail(r.reason==="mezuniyet"?"e_isMez":"e_hTaninmadi");
+    const s=ORIG;
+    if(trUpper(r.info.ad+" "+r.info.soyad)!==trUpper(s.ad)||r.info.no!==s.no) return fail("e_hOwner");
+    if(!r.courses.length) return fail("e_hTaninmadi");
+    const list = MEZ ? findUnrecorded(r.courses, MEZ, MUF)
+      : findUnrecorded(r.courses, s.dersler.map(c=>({kod:c.kod, ad:c.ad, harf:c.durum==="Geçti"?(c.harf||"S"):c.harf, acik:c.aciklama||""})), MUF, new Set(MUF.dersler.map(d=>d.kod.replace(/\*$/,""))));
+    HMSG=null; HRES={list, basis: MEZ?"mez":"adv"};
+    render(CUR,UP,true);
+  }catch(err){fail("e_read");}
+}
 async function handleUpload(file){
   const m=$("#upmsg"); m.style.color="var(--mute)"; m.textContent=t("reading");
   const fail=k=>{UPMSG=k; const el=$("#upmsg"); el.style.color="var(--bad)"; el.textContent=t(k);};
   try{
-    if(!PDFJS){PDFJS=await import("./vendor/pdf.min.mjs"); PDFJS.GlobalWorkerOptions.workerSrc="./vendor/pdf.worker.min.mjs";}
-    if(!MUF){const r=await fetch("mufredat.json",{cache:"no-store"}); MUF=await r.json();}
+    await loadLibs();
     const doc=await readPdf(PDFJS,new Uint8Array(await file.arrayBuffer()));
     const r=parseTranscript(doc);
     if(!r.ok) return fail(r.reason==="tarihsel"?"e_tarihsel":"e_taninmadi");
@@ -240,7 +292,7 @@ async function handleUpload(file){
     if(!adOk||!noOk) return fail("e_owner");
     if(!r.courses.length) return fail("e_empty");
     const v=evaluate(r.courses,MUF);
-    UPMSG=null;
+    UPMSG=null; MEZ=r.courses; HRES=null;
     render({...s,...v,not_:null,kaynak_tarih:r.info.tarih||"-"},true);
   }catch(err){fail("e_read");}
   finally{const i=$("#pdf"); if(i) i.value="";}
